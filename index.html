@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMP, Best Price and bundle calculator (synthetic data) for IntegriChain</title>
+<meta name="description" content="A worked AMP, Best Price and bundled-sale allocation model for a fictional drug: 20 invented transactions, public CMS rules, every formula annotated.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#ffffff; --ink:#16151a; --ink-2:#55535c; --rule:#dcdae0; --soft:#f4f3f6;
+  --amp:#2f5d8a; --bp:#7a3e8f; --out:#9a98a1; --bad:#b3321d; --ok:#1f6f5c;
+  --sans:"Instrument Sans",-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans)}
+main{max-width:66rem;margin:0 auto;padding:2.5rem 1rem 4rem}
+h1{font-size:1.8rem;font-weight:600;line-height:1.2;margin:0;letter-spacing:-.015em;text-wrap:balance}
+h2{font-size:1.1rem;font-weight:600;margin:2.4rem 0 .4rem;padding-top:1rem;border-top:1.5px solid var(--ink);display:flex;gap:.6rem;align-items:baseline}
+h2 .n{font-family:var(--mono);font-size:.8rem;color:var(--ink-2)}
+p{margin:.6rem 0 0;max-width:48rem}
+.meta{color:var(--ink-2);font-size:.9rem;margin-top:.4rem}
+.synth{display:inline-block;margin-top:.9rem;font-family:var(--mono);font-size:.74rem;border:1.5px solid var(--bad);color:var(--bad);border-radius:3px;padding:.15rem .45rem}
+.problem{font-size:1.05rem;margin-top:1rem}
+a{color:var(--ink);text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,tr:focus-visible{outline:2px solid var(--amp);outline-offset:2px}
+.mono{font-family:var(--mono);font-size:.78rem}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-top:1.4rem}
+.tile{border:1px solid var(--rule);border-radius:6px;padding:.75rem .9rem}
+.tile .k{font-size:.8rem;color:var(--ink-2)}
+.tile .v{font-size:1.55rem;font-weight:600;margin-top:.2rem;font-variant-numeric:tabular-nums}
+.tile .s{font-size:.76rem;color:var(--ink-2);margin-top:.1rem}
+.tile.amp .v{color:var(--amp)} .tile.bp .v{color:var(--bp)}
+
+.controls{display:flex;flex-wrap:wrap;gap:.6rem 1.6rem;align-items:center;margin-top:1rem;padding:.7rem .9rem;background:var(--soft);border-radius:6px;font-size:.88rem}
+.controls label{display:flex;align-items:center;gap:.5rem}
+.controls input[type=range]{width:10rem}
+.controls output{font-family:var(--mono);font-size:.8rem;min-width:2.6rem}
+
+.chart{margin-top:1.2rem}
+.chart svg{display:block;width:100%;height:auto}
+.chart text{font-family:var(--sans);font-size:11.5px;fill:var(--ink)}
+.chart .lab2{fill:var(--ink-2);font-size:10.5px}
+.legend{display:flex;flex-wrap:wrap;gap:1rem;font-size:.8rem;color:var(--ink-2);margin-bottom:.3rem}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.35rem;vertical-align:-1px}
+.takeaway{margin-top:1rem;padding:.9rem 1.1rem;background:var(--soft);border-left:3px solid var(--ink);max-width:none}
+
+.tw{overflow-x:auto;margin-top:.7rem;border:1px solid var(--rule);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:.82rem}
+th,td{padding:.42rem .55rem;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-size:.72rem;color:var(--ink-2);font-weight:600;white-space:nowrap;background:var(--paper);position:sticky;top:0}
+tbody tr:last-child td{border-bottom:0}
+#tx tbody tr{cursor:pointer}
+#tx tbody tr:hover{background:var(--soft)}
+#tx tbody tr.sel{background:#eef2f8}
+.b{display:inline-block;font-size:.68rem;font-weight:600;border-radius:3px;padding:.02rem .35rem;border:1px solid}
+.b.amp{color:var(--amp);border-color:#b6c8dc;background:#f1f5fa}
+.b.bp{color:var(--bp);border-color:#d8c2e0;background:#f8f2fa}
+.b.out{color:var(--out);border-color:var(--rule);background:var(--paper);font-weight:400}
+.b.bun{color:var(--bad);border-color:#e8b9b0;background:#fdf3f1}
+.note{margin-top:.6rem;border-left:3px solid var(--amp);padding:.5rem .8rem;font-size:.88rem;background:#f7f9fc;max-width:none}
+.note b{font-weight:600}
+
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;margin-top:.6rem}
+.f{font-family:var(--mono);font-size:.8rem;background:var(--soft);border-radius:4px;padding:.7rem .85rem;line-height:1.7;overflow-x:auto;white-space:pre}
+.ann{font-size:.88rem}
+.ann ol{margin:.2rem 0 0;padding-left:1.2rem}
+.ann li{margin-top:.35rem}
+.res{font-weight:600}
+.cite{font-family:var(--mono);font-size:.72rem;color:var(--ink-2);white-space:nowrap}
+
+details{border-top:1px solid var(--rule);max-width:52rem}
+details:last-of-type{border-bottom:1px solid var(--rule)}
+summary{cursor:pointer;font-weight:600;padding:.7rem 0}
+details>div{padding:0 0 1rem;font-size:.9rem}
+ul.plain{padding-left:1.1rem;margin:.4rem 0 0} ul.plain li{margin-top:.35rem}
+.dl{display:inline-block;margin-top:.6rem;border:1px solid var(--ink);border-radius:5px;padding:.35rem .8rem;font-size:.86rem;text-decoration:none;background:var(--paper)}
+.first{margin-top:2.4rem}
+footer{margin-top:2.5rem;color:var(--ink-2);font-size:.84rem}
+footer p{max-width:none}
+
+@media (max-width:52rem){.tiles{grid-template-columns:repeat(2,1fr)}.calc{grid-template-columns:1fr}}
+@media (max-width:30rem){h1{font-size:1.45rem}.tile .v{font-size:1.3rem}}
+</style>
+</head>
+<body>
+<main>
+
+<h1>AMP, Best Price and bundle calculator (synthetic data) for IntegriChain</h1>
+<p class="meta">Jai Wadhwa · Business Analyst, Government Pricing application · December 2026</p>
+<span class="synth">SYNTHETIC DATA · fictional drug · invented transactions · public CMS rules only · not IntegriChain or any manufacturer's data</span>
+
+<p class="problem">A manufacturer's quarterly AMP and Best Price decide its Medicaid rebate, and one contract can move them. The hard part is deciding which sales and discounts count. This model takes 20 invented transactions for a fictional drug, Zorvanex 50 mg (a pack of 30), sorts each one under the CMS rules, and works through AMP, the bundle reallocation and Best Price step by step.</p>
+
+<div class="tiles" id="tiles"></div>
+
+<div class="controls">
+  <label><input type="checkbox" id="realloc" checked> Reallocate the bundle discount (required, 42 CFR 447.502)</label>
+  <label>Companion-drug discount in the bundle <input type="range" id="pDisc" min="0" max="80" step="5" value="55"><output id="pDiscOut">55%</output></label>
+</div>
+
+<div class="chart">
+  <div class="legend"><span><i class="sw" style="background:var(--bp)"></i>Counts for Best Price</span><span><i class="sw" style="background:#d9d7de"></i>Excluded by rule</span><span><i class="sw" style="background:var(--bad)"></i>Bundle price after reallocation</span></div>
+  <svg id="ladder" viewBox="0 0 760 330" role="img" aria-label="Net price per pack of Zorvanex by customer, with the Best Price marked"></svg>
+</div>
+<p class="takeaway" id="takeaway"></p>
+
+<h2><span class="n">Step 1</span> Sort the 20 transactions</h2>
+<p>Each row is tagged with whether it counts for AMP and for Best Price. Click a row to see the rule behind it. WAC is $300.00 a pack for Zorvanex and $120.00 for the companion drug, Ploridine. The quarter is Q3 2026.</p>
+<div class="tw"><table id="tx">
+  <thead><tr><th>#</th><th>Date</th><th>Customer · class of trade</th><th>Drug</th><th class="num">Units</th><th class="num">Gross $</th><th>Concession</th><th class="num">Concession $</th><th>AMP</th><th>BP</th></tr></thead>
+  <tbody></tbody>
+</table></div>
+<div class="note" id="rowNote">Click any row to see why it is in or out.</div>
+
+<h2><span class="n">Step 2</span> AMP</h2>
+<div class="calc">
+  <div class="f" id="ampF"></div>
+  <div class="ann"><ol>
+    <li><b>Which sales count:</b> sales to wholesalers for drugs going to retail community pharmacies, plus direct sales to those pharmacies (T01–T06, T09). <span class="cite">447.504(b)</span></li>
+    <li><b>Deduct:</b> chargebacks and rebates paid to or passed through to retail community pharmacies (T07, T08, T09). <span class="cite">447.504(b)(2)</span></li>
+    <li><b>Don't deduct:</b> customary prompt-pay discounts to wholesalers or bona fide service fees, even though they are real costs. <span class="cite">447.504(c)(14),(15)</span></li>
+    <li><b>Outside AMP entirely:</b> mail order, hospitals, clinics, HMOs, 340B, VA, PBM and Part D rebates, returned-goods credits. <span class="cite">447.504(c)</span></li>
+    <li><b>Units:</b> only units in included sales. Chargeback rows add no units, because those packs were already counted in the wholesaler sale. <span class="cite">"average unit price", 447.504(a)</span></li>
+  </ol></div>
+</div>
+
+<h2><span class="n">Step 3</span> Bundled sale allocation</h2>
+<div class="calc">
+  <div class="f" id="bunF"></div>
+  <div class="ann"><ol>
+    <li><b>Why it's a bundle:</b> Hospital system H2 gets the deep Ploridine discount only if it also buys Zorvanex. That makes it a contingent arrangement. <span class="cite">447.502 "bundled sale"</span></li>
+    <li><b>Rule:</b> the bundle's total discount is spread over the drugs in proportion to each drug's share of the total undiscounted dollar value. <span class="cite">447.502 (1),(2)</span></li>
+    <li><b>Effect:</b> Zorvanex absorbs part of Ploridine's discount, so its true price to H2 is lower than the invoice shows.</li>
+    <li><b>AMP impact: none here.</b> Sales to hospitals are outside AMP. <span class="cite">447.504(c)(5)</span></li>
+  </ol></div>
+</div>
+
+<h2><span class="n">Step 4</span> Best Price</h2>
+<div class="calc">
+  <div class="f" id="bpF"></div>
+  <div class="ann"><ol>
+    <li><b>Definition:</b> the lowest price available to any eligible US purchaser in the quarter, per unit. <span class="cite">447.505(a),(d)(2)</span></li>
+    <li><b>Net of everything:</b> chargebacks, rebates, volume discounts and <i>customary prompt-pay discounts</i>, which are excluded from AMP but included here. <span class="cite">447.505(d)(1)</span></li>
+    <li><b>Excluded:</b> 340B and VA/FSS prices, Part D plan prices, PBM rebates not designed to adjust the retail or provider price, bona fide service fees and returned goods. <span class="cite">447.505(c)</span></li>
+    <li><b>Bundle:</b> the H2 price is the reallocated price from step 3, not the invoice price.</li>
+  </ol></div>
+</div>
+
+<h2><span class="n">Step 5</span> What it changes: the Medicaid unit rebate</h2>
+<div class="calc">
+  <div class="f" id="uraF"></div>
+  <div class="ann"><ol>
+    <li><b>Basic rebate for an innovator drug:</b> the greater of 23.1% of AMP or AMP minus Best Price. <span class="cite">SSA §1927(c)(1)</span></li>
+    <li><b>Not modelled:</b> the additional rebate for price rises above CPI-U. This model assumes launch-quarter pricing, so it is zero.</li>
+    <li>Turn reallocation off to see what an uncorrected model would report, and how much rebate it would understate.</li>
+  </ol></div>
+</div>
+
+<div class="first">
+<details>
+  <summary>Simplifications in this model</summary>
+  <div><ul class="plain">
+    <li>All wholesaler units are assumed to go to retail community pharmacies. In practice you split them using wholesaler sales-tracing data.</li>
+    <li>One quarter, one package size, so per pack equals per unit. No monthly AMP, and no smoothing of lagged price concessions.</li>
+    <li>Zorvanex is treated as a single-source oral tablet, so the 5i AMP rules for infused or injected drugs don't apply.</li>
+    <li>Prompt-pay is treated as customary at 2%, and service fees as bona fide at 3% (fair market value, not passed on).</li>
+    <li>No CPI-U additional rebate. No authorized generic. No value-based arrangements.</li>
+  </ul></div>
+</details>
+<details>
+  <summary>Sources</summary>
+  <div><ul class="plain">
+    <li><a href="https://www.ecfr.gov/current/title-42/chapter-IV/subchapter-C/part-447/subpart-I/section-447.502">42 CFR 447.502</a>: definitions, including bundled sale and bona fide service fee</li>
+    <li><a href="https://www.ecfr.gov/current/title-42/chapter-IV/subchapter-C/part-447/subpart-I/section-447.504">42 CFR 447.504</a>: determination of AMP</li>
+    <li><a href="https://www.ecfr.gov/current/title-42/chapter-IV/subchapter-C/part-447/subpart-I/section-447.505">42 CFR 447.505</a>: determination of Best Price</li>
+    <li><a href="https://www.medicaid.gov/medicaid/prescription-drugs/medicaid-drug-rebate-program">CMS Medicaid Drug Rebate Program</a></li>
+  </ul></div>
+</details>
+<details>
+  <summary>Download the transactions</summary>
+  <div><p>The 20 rows with their AMP and Best Price flags and the net price per pack, as a CSV to check in a spreadsheet.</p><a class="dl" id="csv" href="#" download="zorvanex_q3_2026_synthetic.csv">Download CSV</a></div>
+</details>
+</div>
+
+<footer>
+  <p>Fictional drug and invented transactions throughout. Not IntegriChain data, not any manufacturer's data, and not from Jai's employer. This is a learning model of public rules, not compliance advice.</p>
+  <p>Jai Wadhwa · <a href="mailto:jai.w8a@gmail.com">jai.w8a@gmail.com</a> · <a href="https://www.linkedin.com/in/jai-wadhwa-8a0b631ba">LinkedIn</a></p>
+</footer>
+</main>
+
+<script>
+const WAC=300, PWAC=120, PPD=0.02, FEE=0.03;
+// kind: sale (wholesaler, has prompt-pay + service fee), cb (chargeback), direct, bundle, adj (money only, no units)
+const TX=[
+ {id:'T01',d:'02 Jul',c:'Wholesaler A',cot:'Wholesaler → retail pharmacies',k:'sale',u:400,amp:1,bp:1},
+ {id:'T02',d:'16 Jul',c:'Wholesaler A',cot:'Wholesaler → retail pharmacies',k:'sale',u:350,amp:1,bp:1},
+ {id:'T03',d:'05 Aug',c:'Wholesaler B',cot:'Wholesaler → retail pharmacies',k:'sale',u:300,amp:1,bp:1},
+ {id:'T04',d:'19 Aug',c:'Wholesaler B',cot:'Wholesaler → retail pharmacies',k:'sale',u:250,amp:1,bp:1},
+ {id:'T05',d:'03 Sep',c:'Wholesaler C',cot:'Wholesaler → retail pharmacies',k:'sale',u:200,amp:1,bp:1},
+ {id:'T06',d:'17 Sep',c:'Wholesaler C',cot:'Wholesaler → retail pharmacies',k:'sale',u:150,amp:1,bp:1},
+ {id:'T07',d:'31 Jul',c:'Retail chain R1 (via Wholesaler A)',cot:'Retail community pharmacy',k:'cb',u:300,price:270,amp:1,bp:1},
+ {id:'T08',d:'31 Aug',c:'Independent group R2 (via Wholesaler B)',cot:'Retail community pharmacy',k:'cb',u:200,price:282,amp:1,bp:1},
+ {id:'T09',d:'12 Aug',c:'Retail chain R3',cot:'Retail community pharmacy (direct)',k:'direct',u:500,price:300,reb:0.04,amp:1,bp:1},
+ {id:'T10',d:'08 Jul',c:'Mail-order pharmacy M1',cot:'Mail order',k:'direct',u:400,price:265,amp:0,bp:1},
+ {id:'T11',d:'22 Jul',c:'Hospital H1',cot:'Hospital (not 340B)',k:'direct',u:120,price:255,amp:0,bp:1},
+ {id:'T12',d:'10 Sep',c:'Hospital system H2: Zorvanex',cot:'Hospital · bundle',k:'bundle',u:200,price:276,amp:0,bp:1},
+ {id:'T13',d:'10 Sep',c:'Hospital system H2: Ploridine',cot:'Hospital · bundle (other drug)',k:'bundleP',u:500,amp:0,bp:0},
+ {id:'T14',d:'14 Aug',c:'Clinic C1',cot:'Clinic',k:'direct',u:80,price:260,amp:0,bp:1},
+ {id:'T15',d:'26 Aug',c:'Covered entity E1',cot:'340B covered entity',k:'direct',u:150,price:160,amp:0,bp:0},
+ {id:'T16',d:'09 Sep',c:'Federal buyer V1',cot:'VA (FSS)',k:'direct',u:300,price:170,amp:0,bp:0},
+ {id:'T17',d:'30 Sep',c:'PBM P1',cot:'PBM formulary rebate',k:'adj',amt:12000,lab:'PBM rebate',amp:0,bp:0},
+ {id:'T18',d:'30 Sep',c:'Part D plan D1',cot:'Medicare Part D',k:'adj',amt:9500,lab:'Part D rebate',amp:0,bp:0},
+ {id:'T19',d:'25 Sep',c:'Wholesaler B',cot:'Returned goods (expired)',k:'adj',amt:2400,lab:'Return credit',amp:0,bp:0},
+ {id:'T20',d:'28 Jul',c:'HMO K1',cot:'HMO / managed care',k:'direct',u:100,price:262,amp:0,bp:1},
+];
+const WHY={
+ sale:'Sale to a wholesaler for drugs distributed to retail community pharmacies: in AMP at gross. The 2% customary prompt-pay discount is <b>not</b> deducted for AMP but <b>is</b> deducted for Best Price. The 3% bona fide service fee is deducted from neither. <span class="cite">447.504(b)(1), (c)(14)-(15); 447.505(d)(1), (c)(16)</span>',
+ cb:'Chargeback: the wholesaler sold to a retail community pharmacy at the contract price and claims back WAC minus that price. It reduces AMP and sets this pharmacy\'s price point for Best Price. It adds no units, because they were counted in the wholesaler sale. <span class="cite">447.504(b)(2); 447.505(d)(1)</span>',
+ T09:'Direct sale to a retail community pharmacy with a 4% volume rebate. Both the sale and the rebate count for AMP and Best Price. <span class="cite">447.504(b)(2); 447.505(d)(1)</span>',
+ T10:'Mail-order pharmacy: excluded from AMP but a Best Price-eligible purchaser. <span class="cite">447.504(c)(8); 447.505(a)</span>',
+ T11:'Hospital not buying under 340B: excluded from AMP; its price counts for Best Price. <span class="cite">447.504(c)(5); 447.505(a)</span>',
+ bundle:'Zorvanex line of a contingent bundle. The invoice price is $276, but Best Price must use the price after the bundle discount is reallocated (step 3). Out of AMP as a hospital sale. <span class="cite">447.502; 447.504(c)(5)</span>',
+ bundleP:'Ploridine line of the same bundle. A different drug, so it never enters Zorvanex\'s AMP or Best Price directly. Its discount is shared into the Zorvanex price through reallocation. <span class="cite">447.502 (1)-(2)</span>',
+ T14:'Clinic: excluded from AMP, Best Price-eligible. <span class="cite">447.504(c)(9); 447.505(a)</span>',
+ T15:'340B covered entity: excluded from both AMP and Best Price. <span class="cite">447.504(c)(1); 447.505(c)(2)</span>',
+ T16:'VA price under the Federal Supply Schedule: excluded from both. <span class="cite">447.504(c)(1)-(2); 447.505(c)(1),(3)</span>',
+ T17:'PBM formulary rebate: excluded from AMP; excluded from Best Price unless it is designed to adjust the price at the retail or provider level, which this one is not. <span class="cite">447.504(c)(18); 447.505(c)(17)</span>',
+ T18:'Rebate on a price negotiated by a Part D plan: excluded from Best Price, and from AMP as a payment to an insurer or PBM. <span class="cite">447.505(c)(6); 447.504(c)(13),(18)</span>',
+ T19:'Credit for expired, unsalable returned goods, covering only their cost: excluded from both. <span class="cite">447.504(c)(16); 447.505(c)(14)</span>',
+ T20:'HMO: excluded from AMP, Best Price-eligible. <span class="cite">447.504(c)(6); 447.505(a)</span>',
+};
+const $=(v,d=2)=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pad=(s,n)=>String(s).padEnd(n);
+
+function model(){
+  const realloc=document.getElementById('realloc').checked, pd=+document.getElementById('pDisc').value/100;
+  // bundle
+  const zU=200, zList=zU*WAC, zInv=zU*276, zDisc=zList-zInv;
+  const pU=500, pList=pU*PWAC, pDisc=pList*pd, pInv=pList-pDisc;
+  const bList=zList+pList, bDisc=zDisc+pDisc, bPct=bDisc/bList;
+  const zAlloc=zList*bPct, zNet=zList-zAlloc, zBundled=zNet/zU, zInvPrice=zInv/zU;
+  // rows
+  TX.forEach(t=>{
+    t.gross=null;t.conc=null;t.clab='';t.net=null;
+    if(t.k==='sale'){t.gross=t.u*WAC;t.ppd=t.gross*PPD;t.fee=t.gross*FEE;t.clab='Prompt pay 2% · service fee 3%';t.conc=t.ppd+t.fee;t.net=(t.gross-t.ppd)/t.u;}
+    if(t.k==='cb'){t.conc=(WAC-t.price)*t.u;t.clab='Chargeback';t.net=t.price;}
+    if(t.k==='direct'){t.gross=t.u*t.price;if(t.reb){t.conc=t.gross*t.reb;t.clab='Volume rebate 4%';}t.net=(t.gross-(t.conc||0))/t.u;}
+    if(t.k==='bundle'){t.gross=zInv;t.conc=zDisc;t.clab='Bundle discount (8% off WAC)';t.net=realloc?zBundled:zInvPrice;}
+    if(t.k==='bundleP'){t.gross=pInv;t.conc=pDisc;t.clab=`Bundle discount (${Math.round(pd*100)}% off WAC)`;t.net=pInv/pU;}
+    if(t.k==='adj'){t.conc=t.amt;t.clab=t.lab;}
+  });
+  // AMP
+  const inc=TX.filter(t=>t.amp);
+  const gross=inc.reduce((a,t)=>a+(t.k==='cb'?0:t.gross),0);
+  const units=inc.reduce((a,t)=>a+(t.k==='cb'?0:t.u),0);
+  const cbs=inc.filter(t=>t.k==='cb').reduce((a,t)=>a+t.conc,0);
+  const rebs=inc.filter(t=>t.k==='direct'&&t.reb).reduce((a,t)=>a+t.conc,0);
+  const ppdX=inc.filter(t=>t.k==='sale').reduce((a,t)=>a+t.ppd,0), feeX=inc.filter(t=>t.k==='sale').reduce((a,t)=>a+t.fee,0);
+  const amp=(gross-cbs-rebs)/units;
+  // BP
+  const cands=TX.filter(t=>t.bp&&t.net!=null);
+  const bpRow=cands.reduce((m,t)=>t.net<m.net?t:m);
+  const bp=bpRow.net;
+  const basic23=amp*0.231, diff=amp-bp, ura=Math.max(basic23,diff);
+  return {realloc,pd,zU,zList,zInv,zDisc,pU,pList,pDisc,bList,bDisc,bPct,zAlloc,zNet,zBundled,zInvPrice,gross,units,cbs,rebs,ppdX,feeX,amp,cands,bpRow,bp,basic23,diff,ura};
+}
+
+let sel=null;
+function render(){
+  const m=model();
+  document.getElementById('pDiscOut').textContent=Math.round(m.pd*100)+'%';
+  // tiles
+  document.getElementById('tiles').innerHTML=[
+    ['amp','AMP per pack',$(m.amp,4),TX.filter(t=>t.amp).length+' of 20 rows count'],
+    ['bp','Best Price per pack',$(m.bp),'set by '+m.bpRow.id+' · '+m.bpRow.c.split(':')[0]],
+    ['','Zorvanex price in bundle',$(m.realloc?m.zBundled:m.zInvPrice),m.realloc?'after reallocation (invoice $276.00)':'invoice price, NOT reallocated'],
+    ['','Medicaid basic unit rebate',$(m.ura,4),m.ura===m.diff?'AMP − Best Price':'23.1% of AMP'],
+  ].map(t=>`<div class="tile ${t[0]}"><div class="k">${t[1]}</div><div class="v">${t[2]}</div><div class="s">${t[3]}</div></div>`).join('');
+  // table
+  document.querySelector('#tx tbody').innerHTML=TX.map(t=>`<tr tabindex="0" data-id="${t.id}" class="${sel===t.id?'sel':''}">
+    <td class="mono">${t.id}</td><td>${t.d}</td><td>${t.c}<br><span style="color:var(--ink-2)">${t.cot}</span></td>
+    <td>${t.k==='bundleP'?'Ploridine':'Zorvanex'}${(t.k==='bundle'||t.k==='bundleP')?' <span class="b bun">bundle</span>':''}</td>
+    <td class="num">${t.u!=null?t.u.toLocaleString():'—'}</td><td class="num">${t.gross!=null?$(t.gross,0):'—'}</td>
+    <td>${t.clab||'—'}</td><td class="num">${t.conc?$(t.conc,0):'—'}</td>
+    <td>${t.amp?'<span class="b amp">AMP</span>':'<span class="b out">out</span>'}</td>
+    <td>${t.bp?'<span class="b bp">BP</span>':'<span class="b out">out</span>'}</td></tr>`).join('');
+  document.querySelectorAll('#tx tbody tr').forEach(r=>{const go=()=>{sel=r.dataset.id;render();};r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});
+  if(sel){const t=TX.find(x=>x.id===sel);document.getElementById('rowNote').innerHTML=`<b>${t.id} · ${t.c}.</b> `+(WHY[t.id]||WHY[t.k])+(t.net!=null&&t.bp?` Net price per pack for Best Price: <b>${$(t.net)}</b>.`:'');}
+  // formulas
+  document.getElementById('ampF').innerHTML=
+`Included gross sales   T01–T06, T09   ${pad($(m.gross,0),12)}
+− Chargebacks           T07, T08       ${pad($(m.cbs,0),12)}
+− Retail rebate         T09            ${pad($(m.rebs,0),12)}
+= Net included sales                   ${$(m.gross-m.cbs-m.rebs,0)}
+÷ Included units                       ${m.units.toLocaleString()}
+<span class="res">= AMP                                  ${$(m.amp,4)}</span>
+
+Not deducted: prompt pay ${$(m.ppdX,0)}, service fees ${$(m.feeX,0)}`;
+  document.getElementById('bunF').innerHTML=
+`                 List value   Invoice disc.
+Zorvanex  200 × $300   ${pad($(m.zList,0),9)}  ${$(m.zDisc,0)}
+Ploridine 500 × $120   ${pad($(m.pList,0),9)}  ${$(m.pDisc,0)}
+Bundle total           ${pad($(m.bList,0),9)}  ${$(m.bDisc,0)}
+
+Bundle discount %  = ${$(m.bDisc,0)} ÷ ${$(m.bList,0)} = ${(m.bPct*100).toFixed(2)}%
+Zorvanex share     = ${$(m.zList,0)} × ${(m.bPct*100).toFixed(2)}% = ${$(m.zAlloc)}
+Zorvanex net       = ${$(m.zList,0)} − ${$(m.zAlloc)} = ${$(m.zNet)}
+<span class="res">Per pack           = ${$(m.zNet)} ÷ 200 = ${$(m.zBundled)}</span>   (invoice: $276.00)`;
+  const lines=m.cands.slice().sort((a,b)=>a.net-b.net).map(t=>`${pad(t.id,4)} ${pad(t.c.split(' (')[0].replace('Hospital system H2: Zorvanex','Hospital system H2 (bundle)'),30)} ${$(t.net)}${t===m.bpRow?'  ← lowest':''}`).join('\n');
+  document.getElementById('bpF').innerHTML=`Eligible price points, net per pack:\n${lines}\n\n<span class="res">Best Price = MIN(above) = ${$(m.bp)}</span>${m.realloc?'':'\n<span style="color:var(--bad)">Reallocation off: H2 uses its invoice price (wrong)</span>'}`;
+  document.getElementById('uraF').innerHTML=
+`23.1% × AMP   = 0.231 × ${$(m.amp,4)} = ${$(m.basic23,4)}
+AMP − BP      = ${$(m.amp,4)} − ${$(m.bp)} = ${$(m.diff,4)}
+<span class="res">Basic URA     = MAX(above) = ${$(m.ura,4)} per pack</span>`;
+  // takeaway (compare against the other setting)
+  const box=document.getElementById('realloc'); const was=box.checked;
+  box.checked=!was; const alt=model(); box.checked=was;
+  const on=was?m:alt, off=was?alt:m;
+  document.getElementById('takeaway').innerHTML=on.bp<off.bp
+    ? `<b>Takeaway:</b> once Ploridine's bundle discount is reallocated, Zorvanex's Best Price falls from ${$(off.bp)} to ${$(on.bp)} and the Medicaid basic rebate rises from ${$(off.ura,4)} to ${$(on.ura,4)} a pack. AMP doesn't move, because hospital sales are outside AMP. A model that skips reallocation understates the rebate.`
+    : `<b>Takeaway:</b> at this companion-drug discount, the reallocated bundle price (${$(on.zBundled)}) is not the lowest, so Best Price stays at ${$(on.bp)}. Move the slider up to see the bundle take over.`;
+  model(); drawLadder(m); // re-run so row prices match the current setting
+}
+
+function drawLadder(m){
+  const rows=TX.filter(t=>t.net!=null&&t.k!=='bundleP').slice().sort((a,b)=>a.net-b.net);
+  const W=760,rh=19,top=8,left=250,right=70,H=top+rows.length*rh+26, iw=W-left-right, max=320, x=v=>left+v/max*iw;
+  document.getElementById('ladder').setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let s='';
+  [0,100,200,300].forEach(v=>{s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${H-20}" stroke="#ecebef"/><text class="lab2" x="${x(v)}" y="${H-6}" text-anchor="middle">$${v}</text>`;});
+  rows.forEach((t,i)=>{
+    const y=top+i*rh, col=!t.bp?'#d9d7de':(t.k==='bundle'&&m.realloc?'var(--bad)':'var(--bp)');
+    s+=`<text x="${left-8}" y="${y+13}" text-anchor="end">${t.id} · ${t.c.replace(' (via Wholesaler A)','').replace(' (via Wholesaler B)','').replace('Hospital system H2: Zorvanex','Hospital system H2 (bundle)')}${t.bp?'':' (excluded)'}</text>`;
+    s+=`<rect x="${left}" y="${y+3}" width="${x(t.net)-left}" height="${rh-6}" rx="2" fill="${col}"/>`;
+    s+=`<text x="${x(t.net)+5}" y="${y+13}" class="lab2">${$(t.net)}</text>`;
+  });
+  s+=`<line x1="${x(m.bp)}" x2="${x(m.bp)}" y1="${top-4}" y2="${H-20}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  document.getElementById('ladder').innerHTML=s;
+}
+
+document.getElementById('realloc').onchange=render;
+document.getElementById('pDisc').oninput=render;
+document.getElementById('csv').onclick=function(){
+  const m=model(); const hdr=['id','date','customer','class_of_trade','drug','units','gross_usd','concession','concession_usd','in_amp','in_best_price','net_price_per_pack_for_bp'];
+  const esc=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const lines=[hdr.join(',')].concat(TX.map(t=>[t.id,t.d+' 2026',t.c,t.cot,t.k==='bundleP'?'Ploridine':'Zorvanex',t.u??'',t.gross!=null?t.gross.toFixed(2):'',t.clab,t.conc?t.conc.toFixed(2):'',t.amp?'Y':'N',t.bp?'Y':'N',t.bp&&t.net!=null?t.net.toFixed(2):''].map(esc).join(',')));
+  lines.push('');lines.push(esc('SYNTHETIC DATA - fictional drug, invented transactions'));
+  lines.push(esc('AMP')+','+m.amp.toFixed(4));lines.push(esc('Best Price')+','+m.bp.toFixed(2));
+  this.href='data:text/csv;charset=utf-8,'+encodeURIComponent(lines.join('\n'));
+};
+render();
+</script>
+</body>
+</html>
